@@ -2536,6 +2536,34 @@
         bctx.fillText(options.movieTitle, outW / 2, Math.max(60, movieTopY - Math.round(65 * scaleFactor)));
       }
 
+      // Draw optional custom text in the upper black area of the vertical frame.
+      if (options.topText && String(options.topText).trim()) {
+        const topSize = Math.round(Math.max(12, Math.min(120, Number(options.topTextSize) || 46)) * scaleFactor);
+        const topY = Math.max(topSize + Math.round(10 * scaleFactor), Math.min(movieTopY - Math.round(20 * scaleFactor), Math.round(55 * scaleFactor)));
+        bctx.font = `bold ${topSize}px "Segoe UI", Arial, sans-serif`;
+        bctx.textAlign = 'center';
+        bctx.textBaseline = 'alphabetic';
+        bctx.lineWidth = Math.max(1, Math.round(4 * scaleFactor));
+        bctx.strokeStyle = 'rgba(0,0,0,0.9)';
+        bctx.strokeText(String(options.topText).trim(), outW / 2, topY, outW - Math.round(40 * scaleFactor));
+        bctx.fillStyle = options.topTextColor || '#fbbf24';
+        bctx.fillText(String(options.topText).trim(), outW / 2, topY, outW - Math.round(40 * scaleFactor));
+      }
+
+      // Draw optional custom text in the lower black area, separate from the Part subtitle.
+      if (options.bottomText && String(options.bottomText).trim()) {
+        const bottomSize = Math.round(Math.max(12, Math.min(120, Number(options.bottomTextSize) || 46)) * scaleFactor);
+        const bottomY = outH - Math.round(45 * scaleFactor);
+        bctx.font = `bold ${bottomSize}px "Segoe UI", Arial, sans-serif`;
+        bctx.textAlign = 'center';
+        bctx.textBaseline = 'alphabetic';
+        bctx.lineWidth = Math.max(1, Math.round(4 * scaleFactor));
+        bctx.strokeStyle = 'rgba(0,0,0,0.9)';
+        bctx.strokeText(String(options.bottomText).trim(), outW / 2, bottomY, outW - Math.round(40 * scaleFactor));
+        bctx.fillStyle = options.bottomTextColor || '#ffffff';
+        bctx.fillText(String(options.bottomText).trim(), outW / 2, bottomY, outW - Math.round(40 * scaleFactor));
+      }
+
       const fSize = Math.round((Number(options.fontSize) || 64) * scaleFactor);
       let textY = Math.min(outH - 40, movieBottomY + fSize + Math.round(70 * scaleFactor));
       if (options.subtitlePosition === 'top') {
