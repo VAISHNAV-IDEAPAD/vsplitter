@@ -183,8 +183,8 @@ function processPart({
     const scaleFactor = outW / 1080;
 
     // Build label text for this part (only "Part 1", "Part 2", etc. without "/ N")
-    const cleanTpl = (options.subtitleTemplate || 'Part {n}').split('/')[0].replace(/\{total\}/gi, '').trim() || 'Part {n}';
-    const partText = cleanTpl.includes('{n}') ? cleanTpl.replace(/\{n\}/gi, String(partNumber)) : `Part ${partNumber}`;
+    const cleanTpl = (options.subtitleTemplate || '').split('/')[0].replace(/\{total\}/gi, '').trim();
+    const partText = cleanTpl ? (cleanTpl.includes('{n}') ? cleanTpl.replace(/\{n\}/gi, String(partNumber)) : cleanTpl) : '';
 
     const fontFile = getFontFilePath(true);
     const fontSize = Math.round((Number(options.fontSize) || 64) * scaleFactor);
@@ -210,9 +210,13 @@ function processPart({
       `scale=${actualScaledW}:${scaledMovieH}:flags=fast_bilinear`,
       `crop=${outW}:${scaledMovieH}`,
       `pad=${outW}:${outH}:(ow-iw)/2:(oh-ih)/2:black`,
-      `setsar=1`,
-      `drawtext=fontfile='${fontFile}':text='${escapeDrawtext(partText)}':fontcolor=${fontColor}:fontsize=${fontSize}:x=(w-text_w)/2:y=${textYExpr}:borderw=${Math.round(3 * scaleFactor)}:bordercolor=black@0.85`
+      `setsar=1`
     ];
+    if (partText) {
+      vfParts.push(
+        `drawtext=fontfile='${fontFile}':text='${escapeDrawtext(partText)}':fontcolor=${fontColor}:fontsize=${fontSize}:x=(w-text_w)/2:y=${textYExpr}:borderw=${Math.round(3 * scaleFactor)}:bordercolor=black@0.85`
+      );
+    }
 
     // Optional static Movie Title at the top black bar
     if (options.movieTitle && options.movieTitle.trim()) {
@@ -249,9 +253,11 @@ function processPart({
 
     // Write a companion .srt file if embedded subtitle track is also desired
     const srtPath = outputFilePath.replace(/\.mp4$/i, '.srt');
-    const endClipStr = formatTimestampFFmpeg(clipDuration).replace('.', ',');
-    const srtContent = `1\r\n00:00:00,000 --> ${endClipStr}\r\n${partText}\r\n\r\n`;
-    fs.writeFileSync(srtPath, srtContent, 'utf8');
+    if (partText) {
+      const endClipStr = formatTimestampFFmpeg(clipDuration).replace('.', ',');
+      const srtContent = `1\r\n00:00:00,000 --> ${endClipStr}\r\n${partText}\r\n\r\n`;
+      fs.writeFileSync(srtPath, srtContent, 'utf8');
+    }
 
     const audioTrackIdx = Number(options.audioTrackIndex) || 0;
     const selectedAudio = (movie.audioTracks || [])[audioTrackIdx];
@@ -267,10 +273,10 @@ function processPart({
         '-ss', String(startTime),
         '-t', String(clipDuration),
         '-i', movie.filePath,
-        '-i', srtPath,
+        ...(partText ? ['-i', srtPath] : []),
         '-map', '0:v:0',
         '-map', movie.audioTracks.length > 0 ? `0:a:${audioTrackIdx}?` : '0:a?',
-        '-map', '1:s:0',
+        ...(partText ? ['-map', '1:s:0'] : []),
         '-vf', vfString
       ];
 
