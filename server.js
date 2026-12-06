@@ -223,6 +223,28 @@ function processPart({
       );
     }
 
+    // Optional user text in the top and bottom black areas.
+    // These are independent of the existing movie title and part subtitle.
+    const safeOverlayColor = (value, fallback) => {
+      const color = String(value || fallback).replace(/[^a-zA-Z0-9#]/g, '');
+      return /^(white|black|yellow|red|blue|green|#[0-9a-fA-F]{6})$/.test(color) ? color : fallback;
+    };
+    if (options.topText && String(options.topText).trim()) {
+      const topSize = Math.round(Math.max(12, Math.min(120, Number(options.topTextSize) || 46)) * scaleFactor);
+      const topColor = safeOverlayColor(options.topTextColor, '#fbbf24');
+      vfParts.push(
+        `drawtext=fontfile='${fontFile}':text='${escapeDrawtext(String(options.topText).trim())}':fontcolor=${topColor}:fontsize=${topSize}:x=(w-text_w)/2:y=35:borderw=${Math.round(2 * scaleFactor)}:bordercolor=black@0.85`
+      );
+    }
+    if (options.bottomText && String(options.bottomText).trim()) {
+      const bottomSize = Math.round(Math.max(12, Math.min(120, Number(options.bottomTextSize) || 46)) * scaleFactor);
+      const bottomColor = safeOverlayColor(options.bottomTextColor, 'white');
+      const bottomY = Math.max(movieBottomY + 10, outH - bottomSize - Math.round(35 * scaleFactor));
+      vfParts.push(
+        `drawtext=fontfile='${fontFile}':text='${escapeDrawtext(String(options.bottomText).trim())}':fontcolor=${bottomColor}:fontsize=${bottomSize}:x=(w-text_w)/2:y=${bottomY}:borderw=${Math.round(2 * scaleFactor)}:bordercolor=black@0.85`
+      );
+    }
+
     const vfString = vfParts.join(',');
 
     // Write a companion .srt file if embedded subtitle track is also desired
