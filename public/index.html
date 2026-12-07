@@ -1076,12 +1076,9 @@
 
           <!-- Still Subtitle Template -->
           <div class="field">
-            <label>Still Subtitle Format (Burned &amp; Embedded)</label>
-            <input type="text" id="subtitleTemplate" class="input" value="Part {n}" />
-            <div class="preset-pills">
-              <span class="pill active" data-tpl="Part {n}">Part 1, Part 2...</span>
-              <span class="pill" data-tpl="PART {n}">PART 1, PART 2...</span>
-            </div>
+            <label>Footer Text (Optional — replaces the Part label)</label>
+            <input type="text" id="subtitleTemplate" class="input" value="" placeholder="Enter footer text (use {n} for the part number)" />
+            <div class="field-hint">Leave blank to remove the Part 1 / Part 2 text from the footer. Use {n} if you want a changing number.</div>
           </div>
 
           <!-- Subtitle Position -->
@@ -1114,6 +1111,28 @@
           <div class="field">
             <label>Optional Movie Name Header (Top Black Bar)</label>
             <input type="text" id="movieTitle" class="input" placeholder="Leave blank for pure black top bar, or enter movie name" />
+          </div>
+
+          <!-- Custom text for top and bottom black areas -->
+          <div class="field">
+            <label>Top Black Area Text</label>
+            <input type="text" id="topText" class="input" placeholder="Enter text for top black area (optional)" />
+            <div class="inline-inputs" style="margin-top:8px;">
+              <input type="number" id="topTextSize" class="input" value="46" min="12" max="120" style="width:100px;" aria-label="Top text font size" />
+              <select id="topTextColor" aria-label="Top text colour">
+                <option value="white">White</option><option value="#fbbf24" selected>Gold</option><option value="#38bdf8">Cyan</option><option value="#4ade80">Green</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Bottom Black Area Text</label>
+            <input type="text" id="bottomText" class="input" placeholder="Enter text for bottom black area (optional)" />
+            <div class="inline-inputs" style="margin-top:8px;">
+              <input type="number" id="bottomTextSize" class="input" value="46" min="12" max="120" style="width:100px;" aria-label="Bottom text font size" />
+              <select id="bottomTextColor" aria-label="Bottom text colour">
+                <option value="white" selected>White</option><option value="#fbbf24">Gold</option><option value="#38bdf8">Cyan</option><option value="#4ade80">Green</option>
+              </select>
+            </div>
           </div>
 
           <!-- Audio Track & Output Quality -->
@@ -1372,15 +1391,17 @@
         <div class="phone-frame" id="phoneFrame">
           <div class="phone-notch"></div>
           <div class="preview-title-overlay" id="previewTitleOverlay" style="top: 95px; display: none;"></div>
+          <div class="preview-title-overlay" id="previewTopCustomText" style="top: 28px; display:none;"></div>
           <div class="preview-movie-box" id="previewMovieBox">
             <span>MOVIE VIDEO FRAME</span>
             <small id="previewAspectText">Centered on #000000 Black Canvas</small>
           </div>
-          <div class="preview-part-overlay" id="previewPartOverlay" style="top: 340px;">Part 1</div>
+          <div class="preview-part-overlay" id="previewPartOverlay" style="top: 340px; display:none;"></div>
+          <div class="preview-part-overlay" id="previewBottomCustomText" style="bottom: 24px; top:auto; display:none;"></div>
         </div>
 
         <div style="margin-top: 14px; font-size: 12px; color: var(--muted); text-align: center;">
-          Previewing how each <strong>4m 55s</strong> part looks with pure black background and static <strong>Part 1 … Part N</strong> subtitle.
+          Previewing the vertical output. Optional footer text appears here; leave it blank for no footer label.
         </div>
       </div>
     </div>
@@ -1547,6 +1568,14 @@
     const fontSize = document.getElementById('fontSize');
     const fontColor = document.getElementById('fontColor');
     const movieTitle = document.getElementById('movieTitle');
+    const topText = document.getElementById('topText');
+    const topTextSize = document.getElementById('topTextSize');
+    const topTextColor = document.getElementById('topTextColor');
+    const bottomText = document.getElementById('bottomText');
+    const bottomTextSize = document.getElementById('bottomTextSize');
+    const bottomTextColor = document.getElementById('bottomTextColor');
+    const previewTopCustomText = document.getElementById('previewTopCustomText');
+    const previewBottomCustomText = document.getElementById('previewBottomCustomText');
     const audioTrackSelect = document.getElementById('audioTrackSelect');
     const resolutionSelect = document.getElementById('resolutionSelect');
     const startPartInput = document.getElementById('startPartInput');
@@ -1696,15 +1725,19 @@
       }
 
       partsPreviewStrip.innerHTML = '';
-      const rawTpl = (subtitleTemplate.value || 'Part {n}').split('/')[0].replace(/\{total\}/gi, '').trim() || 'Part {n}';
+      const rawTpl = (subtitleTemplate.value || '').replace(/\{total\}/gi, '').trim();
       const maxChips = Math.min(totalParts, 40);
       for (let i = 1; i <= maxChips; i++) {
         const st = (i - 1) * durSec;
         const et = Math.min(totalDuration, i * durSec);
-        const label = rawTpl.includes('{n}') ? rawTpl.replace(/\{n\}/gi, i) : `Part ${i}`;
+        const label = rawTpl ? (rawTpl.includes('{n}') ? rawTpl.replace(/\{n\}/gi, i) : rawTpl) : '';
         const chip = document.createElement('div');
         chip.className = 'part-chip';
-        chip.innerHTML = `<strong>${label}</strong><span>${formatTime(st)} – ${formatTime(et)}</span>`;
+        const strong = document.createElement('strong');
+        strong.textContent = label;
+        const time = document.createElement('span');
+        time.textContent = `${formatTime(st)} – ${formatTime(et)}`;
+        chip.append(strong, time);
         partsPreviewStrip.appendChild(chip);
       }
       if (totalParts > maxChips) {
@@ -1742,8 +1775,9 @@
       const movieTop = Math.round((frameH - boxH) / 2);
       const movieBottom = movieTop + boxH;
 
-      const samplePartText = rawTpl.includes('{n}') ? rawTpl.replace(/\{n\}/gi, '1') : 'Part 1';
+      const samplePartText = rawTpl ? (rawTpl.includes('{n}') ? rawTpl.replace(/\{n\}/gi, '1') : rawTpl) : '';
       previewPartOverlay.textContent = samplePartText;
+      previewPartOverlay.style.display = samplePartText ? 'block' : 'none';
       const pxSize = Math.max(12, Math.round((Number(fontSize.value) || 64) * previewScale));
       previewPartOverlay.style.fontSize = `${pxSize}px`;
       previewPartOverlay.style.color = fontColor.value;
@@ -1764,9 +1798,25 @@
       } else {
         previewTitleOverlay.style.display = 'none';
       }
+
+      if (topText.value.trim()) {
+        previewTopCustomText.style.display = 'block';
+        previewTopCustomText.textContent = topText.value.trim();
+        previewTopCustomText.style.fontSize = `${Math.max(10, Math.round((Number(topTextSize.value) || 46) * previewScale))}px`;
+        previewTopCustomText.style.color = topTextColor.value;
+        previewTopCustomText.style.top = '24px';
+      } else previewTopCustomText.style.display = 'none';
+
+      if (bottomText.value.trim()) {
+        previewBottomCustomText.style.display = 'block';
+        previewBottomCustomText.textContent = bottomText.value.trim();
+        previewBottomCustomText.style.fontSize = `${Math.max(10, Math.round((Number(bottomTextSize.value) || 46) * previewScale))}px`;
+        previewBottomCustomText.style.color = bottomTextColor.value;
+        previewBottomCustomText.style.bottom = '24px';
+      } else previewBottomCustomText.style.display = 'none';
     }
 
-    [clipMins, clipSecs, subtitleTemplate, subtitlePosition, fontSize, fontColor, movieTitle, frameZoomRatioSelect, aspectRatioSelect].forEach(el => {
+    [clipMins, clipSecs, subtitleTemplate, subtitlePosition, fontSize, fontColor, movieTitle, topText, topTextSize, topTextColor, bottomText, bottomTextSize, bottomTextColor, frameZoomRatioSelect, aspectRatioSelect].forEach(el => {
       if (!el) return;
       el.addEventListener('input', () => recalcPartsAndPreview(false));
       el.addEventListener('change', () => recalcPartsAndPreview(false));
@@ -1779,15 +1829,6 @@
         clipMins.value = pill.dataset.mins;
         clipSecs.value = pill.dataset.secs;
         recalcPartsAndPreview(true);
-      });
-    });
-
-    document.querySelectorAll('.pill[data-tpl]').forEach(pill => {
-      pill.addEventListener('click', () => {
-        document.querySelectorAll('.pill[data-tpl]').forEach(p => p.classList.remove('active'));
-        pill.classList.add('active');
-        subtitleTemplate.value = pill.dataset.tpl;
-        recalcPartsAndPreview(false);
       });
     });
 
@@ -2233,11 +2274,17 @@
 
       const options = {
         clipDurationSeconds: clipDur,
-        subtitleTemplate: subtitleTemplate.value || 'Part {n}',
+        subtitleTemplate: subtitleTemplate.value,
         subtitlePosition: subtitlePosition.value,
         fontSize: Number(fontSize.value) || 64,
         fontColor: fontColor.value,
         movieTitle: movieTitle.value.trim(),
+        topText: topText.value.trim(),
+        topTextSize: Number(topTextSize.value) || 46,
+        topTextColor: topTextColor.value,
+        bottomText: bottomText.value.trim(),
+        bottomTextSize: Number(bottomTextSize.value) || 46,
+        bottomTextColor: bottomTextColor.value,
         audioTrackIndex: Number(audioTrackSelect.value) || 0,
         resolution: resolutionSelect.value,
         startPart: reqStart,
@@ -2334,8 +2381,8 @@
             continue;
           }
 
-          const cleanTpl = (options.subtitleTemplate || 'Part {n}').split('/')[0].replace(/\{total\}/gi, '').trim() || 'Part {n}';
-          const partText = cleanTpl.includes('{n}') ? cleanTpl.replace(/\{n\}/gi, String(partNum)) : `Part ${partNum}`;
+          const cleanTpl = (options.subtitleTemplate || '').replace(/\{total\}/gi, '').trim();
+          const partText = cleanTpl ? (cleanTpl.includes('{n}') ? cleanTpl.replace(/\{n\}/gi, String(partNum)) : cleanTpl) : '';
 
           const partParams = {
             videoUrl: browserVideoUrl,
@@ -2482,6 +2529,34 @@
         bctx.fillText(options.movieTitle, outW / 2, Math.max(60, movieTopY - Math.round(65 * scaleFactor)));
       }
 
+      // Draw optional custom text in the upper black area of the vertical frame.
+      if (options.topText && String(options.topText).trim()) {
+        const topSize = Math.round(Math.max(12, Math.min(120, Number(options.topTextSize) || 46)) * scaleFactor);
+        const topY = Math.max(topSize + Math.round(10 * scaleFactor), Math.min(movieTopY - Math.round(20 * scaleFactor), Math.round(55 * scaleFactor)));
+        bctx.font = `bold ${topSize}px "Segoe UI", Arial, sans-serif`;
+        bctx.textAlign = 'center';
+        bctx.textBaseline = 'alphabetic';
+        bctx.lineWidth = Math.max(1, Math.round(4 * scaleFactor));
+        bctx.strokeStyle = 'rgba(0,0,0,0.9)';
+        bctx.strokeText(String(options.topText).trim(), outW / 2, topY, outW - Math.round(40 * scaleFactor));
+        bctx.fillStyle = options.topTextColor || '#fbbf24';
+        bctx.fillText(String(options.topText).trim(), outW / 2, topY, outW - Math.round(40 * scaleFactor));
+      }
+
+      // Draw optional custom text in the lower black area, separate from the Part subtitle.
+      if (options.bottomText && String(options.bottomText).trim()) {
+        const bottomSize = Math.round(Math.max(12, Math.min(120, Number(options.bottomTextSize) || 46)) * scaleFactor);
+        const bottomY = outH - Math.round(45 * scaleFactor);
+        bctx.font = `bold ${bottomSize}px "Segoe UI", Arial, sans-serif`;
+        bctx.textAlign = 'center';
+        bctx.textBaseline = 'alphabetic';
+        bctx.lineWidth = Math.max(1, Math.round(4 * scaleFactor));
+        bctx.strokeStyle = 'rgba(0,0,0,0.9)';
+        bctx.strokeText(String(options.bottomText).trim(), outW / 2, bottomY, outW - Math.round(40 * scaleFactor));
+        bctx.fillStyle = options.bottomTextColor || '#ffffff';
+        bctx.fillText(String(options.bottomText).trim(), outW / 2, bottomY, outW - Math.round(40 * scaleFactor));
+      }
+
       const fSize = Math.round((Number(options.fontSize) || 64) * scaleFactor);
       let textY = Math.min(outH - 40, movieBottomY + fSize + Math.round(70 * scaleFactor));
       if (options.subtitlePosition === 'top') {
@@ -2490,13 +2565,15 @@
         textY = outH - Math.round(120 * scaleFactor);
       }
 
-      bctx.font = `bold ${fSize}px "Segoe UI", Arial, sans-serif`;
-      bctx.textAlign = 'center';
-      bctx.lineWidth = Math.round(5 * scaleFactor);
-      bctx.strokeStyle = 'rgba(0,0,0,0.9)';
-      bctx.strokeText(partText, outW / 2, textY);
-      bctx.fillStyle = options.fontColor || '#ffffff';
-      bctx.fillText(partText, outW / 2, textY);
+      if (partText && String(partText).trim()) {
+        bctx.font = `bold ${fSize}px "Segoe UI", Arial, sans-serif`;
+        bctx.textAlign = 'center';
+        bctx.lineWidth = Math.round(5 * scaleFactor);
+        bctx.strokeStyle = 'rgba(0,0,0,0.9)';
+        bctx.strokeText(partText, outW / 2, textY);
+        bctx.fillStyle = options.fontColor || '#ffffff';
+        bctx.fillText(partText, outW / 2, textY);
+      }
 
       return { bgCanvas, textY, fSize };
     }
