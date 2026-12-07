@@ -302,8 +302,9 @@ function processPart({
       } else {
         args.push(
           '-c:a', 'aac',
-          '-ac', '2',
-          '-b:a', '160k'
+    '-b:a', '192k',
+    '-ar', '48000',
+    '-ac', '2'
         );
       }
 
