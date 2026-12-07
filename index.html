@@ -1730,7 +1730,7 @@
       for (let i = 1; i <= maxChips; i++) {
         const st = (i - 1) * durSec;
         const et = Math.min(totalDuration, i * durSec);
-        const label = rawTpl ? (rawTpl.includes('{n}') ? rawTpl.replace(/\{n\}/gi, i) : rawTpl) : `Part ${i}`;
+        const label = rawTpl ? (rawTpl.includes('{n}') ? rawTpl.replace(/\{n\}/gi, i) : rawTpl) : `: '';`;
         const chip = document.createElement('div');
         chip.className = 'part-chip';
         chip.innerHTML = `<strong>${label}</strong><span>${formatTime(st)} – ${formatTime(et)}</span>`;
