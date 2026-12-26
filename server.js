@@ -266,6 +266,41 @@ function processPart({
       selectedAudio.codec === 'aac' &&
       (!selectedAudio.channels || selectedAudio.channels <= 2)
     );
+    // DHONDIYAL_G LOGO WATERMARK
+const logoPath = path.join(
+    PUBLIC_DIR,
+    'assets',
+    'dhondiyal-g-logo.webp'
+);
+
+if (!fs.existsSync(logoPath)) {
+    return reject(new Error('Dhondiyal_G logo file not found'));
+}
+
+// Logo dimensions and positioning
+const logoSize = Math.round(outW * 0.085);
+const logoMargin = Math.round(outW * 0.035);
+
+// Logo input index
+const logoInputIndex = partText ? 2 : 1;
+
+// FFmpeg filter for four corner logos
+const filterComplex = `
+[0:v]${vfString}[base];
+
+[${logoInputIndex}:v]
+scale=${logoSize}:${logoSize}:force_original_aspect_ratio=decrease,
+format=rgba,
+split=4[tl][tr][bl][br];
+
+[base][tl]overlay=x=${logoMargin}:y=${logoMargin}[v1];
+
+[v1][tr]overlay=x=W-w-${logoMargin}:y=${logoMargin}[v2];
+
+[v2][bl]overlay=x=${logoMargin}:y=H-h-${logoMargin}[v3];
+
+[v3][br]overlay=x=W-w-${logoMargin}:y=H-h-${logoMargin}[vout]
+`.replace(/\s+/g, ' ').trim();
 
     const buildArgs = (useHardware) => {
       const args = [
