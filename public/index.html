@@ -1155,6 +1155,13 @@
 
           <!-- Custom text for top and bottom black areas -->
           <div class="field">
+            <label>Output Video Logo</label>
+            <label style="display:flex; gap:8px; align-items:center; font-weight:500; text-transform:none; letter-spacing:0; margin-bottom:10px;">
+              <input type="checkbox" id="outputLogo" checked />
+              Add the Dhondiyal_G logo to the header and footer of every output video
+            </label>
+          </div>
+          <div class="field">
             <label>Top Black Area Text</label>
             <input type="text" id="topText" class="input" placeholder="Enter text for top black area (optional)" />
             <div class="inline-inputs" style="margin-top:8px;">
@@ -1646,6 +1653,7 @@
     const fontSize = document.getElementById('fontSize');
     const fontColor = document.getElementById('fontColor');
     const movieTitle = document.getElementById('movieTitle');
+    const outputLogo = document.getElementById('outputLogo');
     const topText = document.getElementById('topText');
     const topTextSize = document.getElementById('topTextSize');
     const topTextColor = document.getElementById('topTextColor');
@@ -2357,6 +2365,7 @@
         fontSize: Number(fontSize.value) || 64,
         fontColor: fontColor.value,
         movieTitle: movieTitle.value.trim(),
+        outputLogo: !outputLogo || outputLogo.checked,
         topText: topText.value.trim(),
         topTextSize: Number(topTextSize.value) || 46,
         topTextColor: topTextColor.value,
@@ -2590,6 +2599,9 @@
     }
 
     // Create a pre-rendered static 9:16 canvas with pure #000000 black background, optional movie title, and static Part X text
+    const outputLogoImage = new Image();
+    outputLogoImage.src = '/assets/dhondiyal-g-logo.webp.png';
+
     function createStaticFrameTemplate(outW, outH, scaleFactor, movieTopY, movieBottomY, partText, options) {
       const bgCanvas = document.createElement('canvas');
       bgCanvas.width = outW;
@@ -2598,6 +2610,13 @@
 
       bctx.fillStyle = '#000000';
       bctx.fillRect(0, 0, outW, outH);
+
+      if (options.outputLogo !== false && outputLogoImage.complete && outputLogoImage.naturalWidth) {
+        const logoSize = Math.max(72, Math.round(outW * 0.15));
+        const logoMargin = Math.max(14, Math.round(20 * scaleFactor));
+        bctx.drawImage(outputLogoImage, (outW - logoSize) / 2, logoMargin, logoSize, logoSize);
+        bctx.drawImage(outputLogoImage, (outW - logoSize) / 2, outH - logoSize - logoMargin, logoSize, logoSize);
+      }
 
       if (options.movieTitle) {
         const titleSize = Math.round(46 * scaleFactor);
